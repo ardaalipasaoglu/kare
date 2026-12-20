@@ -21,3 +21,11 @@ Kayıtlar bu tarayıcıdaki localStorage içinde saklanır. Tarayıcı verilerin
 Ortadaki düğme arka kamerayı açar. Altyazıyı pembe çerçeveye hizalayın. Altta beliren kelimeye dokunun veya Dondur ile görüntüyü sabitleyin. Kamera görüntüsü cihazda işlenir. Liste içinden tarama başlatırsanız liste otomatik işaretlenir. Kaydetmeden önce başka listeler de seçebilirsiniz.
 
 Listelerim bölümünde bir afişe dokunun veya Yeni liste ile bir film veya dizi arayın. Arama metni Cinemeta hizmetine gönderilir. Afişler images.metahub.space üzerinden yüklenir. Görseller ve arama için internet bağlantısı gerekir. Özel listelere kendi adınızı verebilirsiniz. Liste silmek kelimeleri defterden silmez. Aynı kelimenin öğrenme ilerlemesi listeler arasında paylaşılır.
+
+## Kare 6 sözlük ve cümle kaynakları
+
+Kameradaki metin yalnızca kelime seçmek için kullanılır. İngilizce örnek otomatik gelir. Sözlükte eksik sonuçlar olsa da kelime kaydedilebilir. Çevirisi eksik kartlar alıştırmalara, cümlesi eksik kartlar boşluk doldurmaya girmez. Eski kayıtlarda “Anlamı ve örneği yenile” seçeneğinden sonra Kaydet’e dokunun.
+
+* meanings6.json, [recepyagmur/EnglishPractice kelime listeleri](https://github.com/recepyagmur/EnglishPractice/tree/main/app/content/vocab) A1–C1 dosyalarından türetilmiştir. Sözcük türü etiketleri kaldırıldı ve basit kelimeler seçildi. Türkçe karşılıklar için [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Kaynaklar İngilizce ve Türkçe Vikisözlük yazarları, The CEFR-J Wordlist Version 1.5 (Yukio Tono, Tokyo University of Foreign Studies), Octanove Labs Vocabulary Profile C1/C2 1.0. Proje lisansı VOCAB-LICENSE.txt dosyasındadır.
+* sentences6.json, [Tatoeba İngilizce cümleler](https://downloads.tatoeba.org/exports/per_language/eng/eng_sentences_detailed.tsv.bz2) içinden seçilmiştir. Her kayıtta özgün cümle, Tatoeba kimliği ve yazar yer alır. [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/). Kaynak adresi https://tatoeba.org/en/sentences/show/ sonuna kimlik eklenerek açılır. Oyunlarda hedef kelime gizlenir.
+* Diğer otomatik örnekler Kare için yazılmış cümleler, CC0 arşivi veya DictionaryAPI.dev üzerinden gelen sözlük örnekleridir.
