@@ -45,6 +45,148 @@ const seeds=[
 ].map(([w,t,e])=>({w,t,e,n:0}))
 const day=()=>{let d=new Date();return Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000)}
 let data=JSON.parse(localStorage.getItem('kare1')||'null')||{cards:[],days:{},start:day(),online:true}
+data.lists??=[]
+let selected='',watchedOnly=false,draft=null,results=[],searchTimer,liveStream
+const shelf=()=>data.lists.find(x=>x.id===selected)
+const members=l=>data.cards.filter(c=>c.ids?.includes(l.id))
+const picks=[
+ ['tt0903747','Breaking Bad','Dizi'],['tt0816692','Interstellar','Film'],['tt0108778','Friends','Dizi'],['tt1375666','Inception','Film'],['tt4574334','Stranger Things','Dizi'],['tt0133093','The Matrix','Film'],['tt5753856','Dark','Dizi'],['tt0468569','The Dark Knight','Film'],['tt0944947','Game of Thrones','Dizi'],['tt0111161','The Shawshank Redemption','Film']
+].map(([imdb,title,type])=>({imdb,title,type}))
+const poster=x=>x.imdb?`<img referrerpolicy="no-referrer" src="https://images.metahub.space/poster/small/${x.imdb}/img" alt="">`:''
+document.addEventListener('error',e=>{if(e.target.matches?.('.cover img'))e.target.remove()},true)
+const cover=x=>`<span class="cover">${icon('film')}${poster(x)}${x.seen?'<em>✓</em>':''}</span>`
+function posters(items,mode){
+ return items.map((x,i)=>B(mode+':'+(mode==='list'?x.id:i),cover(x)+'<strong>'+esc(x.title)+'</strong><small>'+(mode==='list'?members(x).length+' kelime':esc(x.type))+'</small>','poster')).join('')
+}
+function collection(full=false){
+ let items=data.lists
+ if(full&&watchedOnly)items=items.filter(x=>x.seen)
+ let bar=full?'<div class="line">'+B('seen',watchedOnly?'✓ İzlediklerim':'İzlediklerim','pill '+(watchedOnly?'active':''))+B('new',icon('plus')+'Yeni liste','link')+'</div>':'<div class="line"><h2>Listelerim</h2>'+B('library','Tümü'+icon('next'),'link')+'</div>'
+ return bar+(full?'<div class="grid">':'<div class="rail">'+B('new','<span class="cover">'+icon('plus')+'</span><strong>Yeni liste</strong>','poster add'))+posters(items,'list')+(!items.length&&!watchedOnly?posters(picks,'pick'):'')+'</div>'+(full&&!items.length?'<small class="note">'+(watchedOnly?'Henüz izlediğin bir yapım işaretlemedin.':'İlk listeni oluşturmak için bir afiş seç.')+'</small>':'')
+}
+function listView(){
+ let l=shelf(),cards=members(l)
+ return B('library','‹ Listelerim','link')+`<div class="feature">${cover(l)}<div class="grow"><small>${esc(l.type)}</small><h2>${esc(l.title)}</h2>${B('watched',l.seen?'✓ İzledim':'İzledim olarak işaretle','pill note '+(l.seen?'active':''))}<br>${B('manage','Listeyi düzenle','link')}</div></div>`+B('scan',icon('scan')+'Kelime ekle','btn primary')+(cards.length?'<div class="line"><h2>Bu listeyle oyna</h2></div>'+tiles()+'<h3 class="note">'+cards.length+' kelime</h3>'+rows(cards):'<p class="note muted">Bu yapımdan ilk kelimeni eklediğinde oyunlar açılır.</p>')
+}
+function picker(){
+ sheet('Film veya dizi seç','<form id="catalog" class="pair"><input type="search" maxlength="80" placeholder="Film veya dizi adı" aria-label="Yapım ara"><button class="pill">Ara</button></form><div class="line">'+B('custom','Kendi listemi oluştur','link')+'<small>Cinemeta</small></div><div id="matches" class="grid"></div>')
+ let field=$('#catalog input'),area=$('#matches'),seq=0
+ function paint(a){results=a;area.innerHTML=posters(a,'choose')||'<small class="wide">Sonuç alınamadı. Orijinal adı dene veya kendi listeni oluştur.</small>'}
+ paint(picks)
+ async function search(){
+ clearTimeout(searchTimer)
+ let term=field.value.trim(),n=++seq
+ if(!term)return paint(picks)
+ area.innerHTML='<small class="wide">Afişler aranıyor…</small>'
+ let found=[]
+ await Promise.all(['series','movie'].map(async type=>{
+ let r=await json('https://v3-cinemeta.strem.io/catalog/'+type+'/top/search='+encodeURIComponent(term)+'.json')
+ if(!area.isConnected||seq!==n)return
+ found.push(...(r.metas||[]).slice(0,16).filter(m=>/^tt\d+$/.test(m.imdb_id||m.id)&&m.name).map((m,j)=>({imdb:m.imdb_id||m.id,title:m.name,type:(type==='movie'?'Film':'Dizi')+' '+(m.releaseInfo||''),rank:j})))
+ paint(found.slice().sort((a,b)=>a.rank-b.rank))
+ }))
+ }
+ field.oninput=()=>{seq++;clearTimeout(searchTimer);searchTimer=setTimeout(search,500)}
+ $('#catalog').onsubmit=e=>{e.preventDefault();search()}
+}
+function listForm(x){
+ let old=x.id?shelf():null
+ sheet(old?'Listeyi düzenle':'Yeni liste',`<form class="stack" id="listForm">${x.imdb?'<div class="mini">'+cover(x)+'</div>':''}<label>Liste adı<input id="title" required maxlength="100" value="${esc(x.title)}"></label><label class="pair"><input type="checkbox" id="seen" ${x.seen?'checked':''}>İzledim</label><button class="btn primary">${old?'Güncelle':'Liste oluştur'}</button>${old?B('drop','Listeyi sil','link'):B('new','Diğer afişler','link')}</form>`)
+ $('#listForm').onsubmit=e=>{
+ e.preventDefault()
+ let title=$('#title').value.trim()
+ if(!title)return
+ let l=old||{id:crypto.randomUUID(),imdb:x.imdb,type:x.type}
+ Object.assign(l,{title,seen:$('#seen').checked})
+ if(!old)data.lists.unshift(l)
+ save()
+ if(draft){let d=draft;draft=null;detail({...d,ids:[...new Set([...d.ids,l.id])]});return}
+ selected=l.id;show('list');scrollTo(0,0)
+ }
+}
+function listChoices(c){
+ let ids=c.ids||[]
+ return '<div><div class="top"><b>Listelerim</b>'+B('createForWord',icon('plus')+'Yeni liste','link')+'</div><div class="choices">'+data.lists.map(l=>`<label class="pair">${cover(l)}<span class="grow">${esc(l.title)}</span><input type="checkbox" value="${l.id}" ${ids.includes(l.id)||page==='list'&&selected===l.id?'checked':''}></label>`).join('')+'</div></div>'
+}
+const checkedLists=()=>Array.from(document.querySelectorAll('.choices input:checked'),el=>el.value)
+function listAction(a,v){
+ switch(a){
+ case 'library':watchedOnly=false;show('library');scrollTo(0,0);break
+ case 'seen':watchedOnly=!watchedOnly;show();break
+ case 'new':picker();break
+ case 'custom':listForm({title:$('#catalog input').value,type:'Özel liste'});break
+ case 'choose':listForm(results[v]);break
+ case 'pick':listForm(picks[v]);break
+ case 'list':selected=v;show('list');scrollTo(0,0);break
+ case 'manage':listForm(shelf());break
+ case 'watched':shelf().seen=!shelf().seen;save();show();break
+ case 'createForWord':draft={...current,t:$('#meaning').value,e:$('#sentence').value,ids:checkedLists()};picker();break
+ case 'drop':sheet('Liste silinsin mi?','<p>Kelimelerin defterinde kalır.</p>'+B('confirmDrop','Listeyi sil','btn primary'));break
+ case 'confirmDrop':data.lists=data.lists.filter(l=>l.id!==selected);data.cards.forEach(c=>c.ids=c.ids?.filter(id=>id!==selected));save();watchedOnly=false;show('library');break
+ }
+}
+function stopLive(){
+ liveStream?.getTracks().forEach(t=>t.stop())
+ liveStream=null
+}
+async function engine(){
+ let url=f=>new URL(f,location.href).href
+ worker??=Tesseract.createWorker('eng',1,{workerPath:url('worker.min.js'),corePath:url('tesseract-core-lstm.wasm.js'),langPath:url('.').slice(0,-1),errorHandler:()=>{}})
+ let o=await worker
+ await o.setParameters({tessedit_pageseg_mode:'6'})
+ return o
+}
+async function live(){
+ source=''
+ sheet('Canlı altyazı',`<div class="view"><video muted playsinline autoplay></video><div class="band"></div></div><div class="line"><small id="status">Kamera açılıyor…</small>${B('freeze','Dondur','pill')}</div><div class="tokens" id="words"></div><div class="pair">${B('manual','Elle yaz veya fotoğraf seç','link')}</div><small>Altyazıyı çerçeveye al. Çevirmek için alttaki kelimeye dokun.</small>`)
+ let video=$('video'),status=$('#status'),tokens=$('#words'),pause=$('[data-a=freeze]'),frozen=false,last='',id=request
+ const active=()=>modal.open&&id===request&&video.isConnected
+ pause.onclick=()=>{frozen=!frozen;pause.textContent=frozen?'Devam':'Dondur';if(frozen)video.pause();else video.play();status.textContent=frozen?'Görüntü durdu':'Okunuyor…'}
+ try{
+ let stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false})
+ if(!active()||document.hidden){stream.getTracks().forEach(t=>t.stop());return}
+ liveStream=stream;video.srcObject=stream;video.muted=true;await video.play()
+ }catch{if(active())scan('Kamera açılamadı. Tarayıcıdan kamera iznini kontrol et.');return}
+ if(!active())return
+ status.textContent='Okuyucu hazırlanıyor…'
+ try{
+ let o=await engine(),out=document.createElement('canvas'),g=out.getContext('2d',{willReadFrequently:true}),miss=0
+ async function tick(){
+ if(!active())return
+ if(!frozen&&video.readyState>=2){
+ let w=video.videoWidth,h=video.videoHeight
+ let ratio=video.clientWidth/video.clientHeight
+ let cw=Math.min(w,h*ratio)*.94,ch=Math.min(h,w/ratio)*.32
+ out.width=Math.min(1480,Math.round(cw*1.6));out.height=Math.round(out.width*ch/cw)
+ g.drawImage(video,(w-cw)/2,(h-ch)/2,cw,ch,0,0,out.width,out.height)
+ let pixels=g.getImageData(0,0,out.width,out.height),p=pixels.data
+ if(miss%3!==2){
+ for(let i=0;i<p.length;i+=4){let v=Math.min(p[i],p[i+1],p[i+2]);p[i]=p[i+1]=p[i+2]=255-(v-145)*3}
+ g.putImageData(pixels,0,0)
+ }
+ let {data:r}=await o.recognize(out)
+ if(!active())return
+ if(!frozen){
+ let line=r.text.replaceAll('’',"'").replace(/\s+/g,' ').trim()
+ let words=(line.match(/[A-Za-z]+(?:['-][A-Za-z]+)*/g)||[]).filter(w=>w.length>1||/^[ai]$/i.test(w))
+ if(words.length&&r.confidence>=36){
+ miss=0
+ if(last!==line&&!tokens.matches(':active')){
+ source=last=line
+ tokens.innerHTML=words.slice(0,32).map(w=>B('lookup:'+w.toLowerCase(),esc(w))).join('')
+ }
+ status.textContent='Bir kelime seç'
+ }else{miss++;status.textContent=last?'Son okunan altyazı':'Altyazıyı çerçeveye al'}
+ }
+ }
+ if(active())setTimeout(()=>tick().catch(fail),300)
+ }
+ await tick()
+ }catch{fail()}
+ function fail(){if(active()){worker=null;scan('Okuyucu başlatılamadı. Bağlantını kontrol edip tekrar dene.')}}
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&$('video'))scan('Kamera durduruldu.')})
+window.addEventListener('pagehide',stopLive)
 function save(){try{localStorage.setItem('kare1',JSON.stringify(data))}catch{alert('Depolama alanı kapalı veya dolu. Değişiklikler kalıcı olmayabilir.')}}
 save()
 let page='home',current,round,timer,request=0
@@ -69,14 +211,19 @@ function show(p=page){
  $('nav').innerHTML=Object.entries(tabs).map(([k,v])=>B(k,icon(k)+(k==='scan'?'':v),k==='scan'?'capture':p===k?'active':'',v)).join('')
  let head=`<header><h1>${p==='home'?icon('scan')+'Kare':tabs[p]}</h1>${B('stats',icon('flame')+streak()+' gün','pill')}${B('settings',icon('settings'),'round','Ayarlar')}</header>`
  let body=''
- if(p==='home')body=`<div class="dashboard"><section><div class="hero"><div class="top"><span class="tag">${icon('film')}Günün kelimesi</span>${B('bookmark',icon('save',saved),'round '+(saved?'active':''),saved?'Kaydı görüntüle':'Kaydet')}</div><div><div class="pair"><h2 class="big">${c.w}</h2>${speak(c.w)}</div><div class="meaning">${c.t}</div><p>${example(c)}</p></div></div><div class="line"><h2>Pratik yap</h2>${B('play','Oyunlar'+icon('next'),'link')}</div>${tiles()}</section><aside><div class="line"><h2>${cards.length?'Son eklenenler':'Başlangıç kelimeleri'}</h2>${B('book','Tümü'+icon('next'),'link')}</div>${rows(cards.length?cards.slice(0,6):seeds.slice(1,7))}${B('scan',icon('plus')+'Kelime ekle','btn note')}</aside></div>`
- if(p==='book')body=`<input id="filter" placeholder="Kelime veya anlam ara" aria-label="Kelime ara"><div class="line"><h2>${cards.length?cards.length+' kayıt':'Başlangıç kelimeleri'}</h2>${B('scan',icon('plus')+'Ekle','link')}</div><section id="list">${rows(cards.length?cards:seeds)}</section>`
- if(p==='play')body=`<p class="muted note">${cards.length?'Kendi kelimelerinle çalış. Önce zorlandıkların gelecek.':'İlk kelimeni kaydedene kadar başlangıç kelimeleriyle oyna.'}</p>${tiles()}${['İngilizce kelimenin Türkçe karşılığını seç.','Cümlede eksik olan kelimeyi bul.','Duyduğun İngilizce kelimeyi yaz.'].map((s,i)=>B('game:'+i,`<span><b>${games[i]}</b><small>${s}</small></span>${icon('next')}`,'row')).join('')}`
+ if(p==='library'||p==='list'){
+ head='<header><h1>Listelerim</h1>'+B('new',icon('plus'),'round','Yeni liste')+'</header>'
+ body=p==='list'?listView():collection(true)
+ }
+ if(p==='home')body=`<div class="dashboard"><section><div class="hero"><div class="top"><span class="tag">${icon('film')}Günün kelimesi</span>${B('bookmark',icon('save',saved),'round '+(saved?'active':''),saved?'Kaydı görüntüle':'Kaydet')}</div><div><div class="pair"><h2 class="big">${c.w}</h2>${speak(c.w)}</div><div class="meaning">${c.t}</div><p>${example(c)}</p></div></div>${collection()}<div class="line"><h2>Pratik yap</h2>${B('play','Oyunlar'+icon('next'),'link')}</div>${tiles()}</section><aside><div class="line"><h2>${cards.length?'Son eklenenler':'Başlangıç kelimeleri'}</h2>${B('book','Tümü'+icon('next'),'link')}</div>${rows(cards.length?cards.slice(0,6):seeds.slice(1,7))}${B('scan',icon('plus')+'Kelime ekle','btn note')}</aside></div>`
+ if(p==='book')body=`${B('library',icon('film')+'Listelerim','btn note')}<input id="filter" placeholder="Kelime veya anlam ara" aria-label="Kelime ara"><div class="line"><h2>${cards.length?cards.length+' kayıt':'Başlangıç kelimeleri'}</h2>${B('scan',icon('plus')+'Ekle','link')}</div><section id="list">${rows(cards.length?cards:seeds)}</section>`
+ if(p==='play')body=`${collection()}<p class="muted note">${cards.length?'Kendi kelimelerinle çalış. Önce zorlandıkların gelecek.':'İlk kelimeni kaydedene kadar başlangıç kelimeleriyle oyna.'}</p>${tiles()}${['İngilizce kelimenin Türkçe karşılığını seç.','Cümlede eksik olan kelimeyi bul.','Duyduğun İngilizce kelimeyi yaz.'].map((s,i)=>B('game:'+i,`<span><b>${games[i]}</b><small>${s}</small></span>${icon('next')}`,'row')).join('')}`
  if(p==='stats')body=`<h2 class="note">Bugünkü hedefin</h2><div class="big">${data.days[day()]||0} / 5</div><progress value="${data.days[day()]||0}" max="5"></progress><p class="muted">Her doğru cevap seni günlük hedefine yaklaştırır.</p><div class="line"><h2>Öğrenilen kelimeler</h2>${cards.filter(c=>c.n>=3).length} / ${cards.length}</div><p class="muted">Bir kelimeyi üst üste üç kez doğru bildiğinde burada görürsün.</p>${rows(cards.filter(c=>c.n>=3))}${B('play','Pratik yap','btn primary note')}`
  main.innerHTML=p==='home'?head+body:'<div class="single">'+head+body+'</div>'
  if($('#filter'))$('#filter').oninput=e=>$('#list').innerHTML=rows((cards.length?cards:seeds).filter(c=>(c.w+' '+c.t).toLowerCase().includes(e.target.value.toLowerCase().trim())))||'<p class="note">Kelime bulunamadı.</p>'
 }
 function sheet(title,body){
+ stopLive();clearTimeout(searchTimer)
  request++
  modal.innerHTML='<div class="top"><h2>'+title+'</h2>'+B('close',icon('x'),'round','Kapat')+'</div>'+body
  if(!modal.open)modal.showModal()
@@ -88,11 +235,11 @@ function store(c){
 }
 function detail(c){
  current=c
- sheet(find(c.w)?'Kelimelerim':'Yeni kelime',`<div class="pair"><div class="big">${esc(c.w)}</div>${speak(c.w)}</div><form id="edit" class="stack"><label>Türkçe anlamı<input required maxlength="110" id="meaning" value="${esc(c.t)}" placeholder="Anlamını gir"></label><label>İngilizce örnek cümle<textarea required rows="3" maxlength="400" id="sentence" placeholder="Kelimeyi içeren bir cümle gir">${esc(c.e)}</textarea></label>${!c.t||!c.e?'<small>Eksik alan bulunamadı. Yazarak tamamlayabilirsin.</small>':''}<small id="error"></small><button class="btn primary">Kaydet</button>${find(c.w)?B('delete','Kelimeyi sil','link'):''}</form>`)
+ sheet(find(c.w)?'Kelimelerim':'Yeni kelime',`<div class="pair"><div class="big">${esc(c.w)}</div>${speak(c.w)}</div><form id="edit" class="stack"><label>Türkçe anlamı<input required maxlength="110" id="meaning" value="${esc(c.t)}" placeholder="Anlamını gir"></label><label>İngilizce örnek cümle<textarea required rows="3" maxlength="400" id="sentence" placeholder="Kelimeyi içeren bir cümle gir">${esc(c.e)}</textarea></label>${!c.t||!c.e?'<small>Eksik alan bulunamadı. Yazarak tamamlayabilirsin.</small>':''}${listChoices(c)}<small id="error"></small><button class="btn primary">Kaydet</button>${find(c.w)?B('delete','Kelimeyi sil','link'):''}</form>`)
  $('#edit').onsubmit=e=>{
  e.preventDefault();let t=$('#meaning').value.trim(),s=$('#sentence').value.trim()
  if(!t||!new RegExp('\\b'+c.w+'\\b','i').test(s))return $('#error').textContent='Anlamı ve “'+c.w+'” geçen bir cümle gir.'
- store({...c,t,e:s})}
+ store({...c,t,e:s,ids:checkedLists()})}
 }
 const json=async u=>{try{return await (await fetch(u,{signal:AbortSignal.timeout(6500)})).json()}catch{return {}}}
 const db=Promise.all(['dict','examples'].map(k=>json(k+'.json')))
@@ -103,7 +250,7 @@ async function lookup(w){
  sheet(esc(w),'<p>Aranıyor…</p>');let id=request
  let [d,a]=await db
  let t=Object.hasOwn(d,w)?d[w]:'',e=Object.hasOwn(a,w)?a[w]:''
- if(!e&&source.split(/[^a-z'-]+/i).length>3&&new RegExp('\\b'+w+'\\b','i').test(source))e=source.slice(0,400)
+ if(source.length<350&&source.split(/[^a-z'-]+/i).length>3&&new RegExp('\\b'+w+'\\b','i').test(source))e=source.slice(0,400)
  if(data.online){
  await Promise.all([!t&&json('https://api.mymemory.translated.net/get?q='+encodeURIComponent(w)+'&langpair=en%7Ctr').then(r=>{if(r.responseStatus==200&&r.responseData?.translatedText?.toLowerCase()!==w)t=r.responseData.translatedText}),
  !e&&json('https://api.dictionaryapi.dev/api/v2/entries/en/'+encodeURIComponent(w)).then(r=>{if(Array.isArray(r))e=r.flatMap(m=>m.meanings.flatMap(n=>n.definitions)).find(v=>v.example&&new RegExp('\\b'+w+'\\b','i').test(v.example))?.example||''})])
@@ -111,7 +258,7 @@ async function lookup(w){
  if(modal.open&&request===id)detail({w,t,e,n:0})
 }
 function scan(msg='',words=[]){
- sheet('Kelime yakala',`<div class="stack">${B('camera',icon('camera')+'Fotoğraf çek','btn primary')}${B('gallery','Galeriden seç','btn')}</div><p>${esc(msg)}</p><div class="tokens">${words.map(w=>B('lookup:'+w,esc(w))).join('')}</div><form id="search" class="pair"><input id="query" placeholder="İngilizce kelime yaz" aria-label="İngilizce kelime" maxlength="55" required autocapitalize="none"><button class="pill">Çevir</button></form><small class="note">Fotoğrafın cihazında kalır. ${data.online?'Eksik sonuçlar için yalnızca seçtiğin kelime MyMemory veya DictionaryAPI’ye gönderilir.':'Çevrimiçi arama kapalı.'}</small>`)
+ sheet('Kelime yakala',`<div class="stack">${B('scan',icon('camera')+'Canlı tara','btn primary')}${B('camera','Fotoğraf çek','btn')}${B('gallery','Galeriden seç','btn')}</div><p>${esc(msg)}</p><div class="tokens">${words.map(w=>B('lookup:'+w,esc(w))).join('')}</div><form id="search" class="pair"><input id="query" placeholder="İngilizce kelime yaz" aria-label="İngilizce kelime" maxlength="55" required autocapitalize="none"><button class="pill">Çevir</button></form><small class="note">Fotoğrafın cihazında kalır. ${data.online?'Eksik sonuçlar için yalnızca seçtiğin kelime MyMemory veya DictionaryAPI’ye gönderilir.':'Çevrimiçi arama kapalı.'}</small>`)
  $('#search').onsubmit=e=>{e.preventDefault();let w=$('#query').value.trim().toLowerCase().replaceAll('’',"'");if(/^[a-z]+(['-][a-z]+)*$/.test(w))lookup(w);else scan('Tek bir İngilizce kelime yaz.')}
 }
 let crop,worker
@@ -138,10 +285,7 @@ async function read(){
  let canvas=crop();crop=null
  sheet('Metin okunuyor','<p>Fotoğraf cihazında işleniyor…</p><progress></progress>');let id=request
  try{
- let url=f=>new URL(f,location.href).href
- worker??=Tesseract.createWorker('eng',1,{workerPath:url('worker.min.js'),corePath:url('tesseract-core-lstm.wasm.js'),langPath:url('.').slice(0,-1),errorHandler:()=>{}})
- let o=await worker
- await o.setParameters({tessedit_pageseg_mode:'6'})
+ let o=await engine()
  let r=await o.recognize(canvas)
  if(!modal.open||id!==request)return
  source=r.data.text.trim().replaceAll('’',"'").replace(/\s+/g,' ')
@@ -153,22 +297,23 @@ for(let el of [$('#camera'),$('#gallery')])el.onchange=()=>{if(el.files[0])photo
 function sound(w){if(!window.speechSynthesis)return false;speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(w);u.lang='en-US';u.rate=.85;u.onerror=e=>{if(!['interrupted','canceled'].includes(e.error)&&$('#audioHelp'))$('#audioHelp').textContent='Ses kullanılamıyor. Türkçe ipucu: '+round.card.t};speechSynthesis.speak(u);return true}
 function mix(a){let b=[...a];for(let i=b.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]]}return b}
 function game(i){
- round={i,queue:mix(data.cards.length?data.cards:seeds).sort((a,b)=>a.n-b.n).slice(0,5),index:0,score:0}
+ let pool=page==='list'?members(shelf()):null
+ round={i,pool,queue:mix(pool||(data.cards.length?data.cards:seeds)).sort((a,b)=>a.n-b.n).slice(0,5),index:0,score:0}
  question()
 }
 function question(){
  let {i,index,queue,score}=round
- if(index===queue.length){sheet('Tur tamamlandı',`<div class="big">${score} / ${index}</div><p>doğru cevap</p>`+B('game:'+i,'Tekrar oyna','btn primary')+B('play','Oyunlara dön','btn note'));return}
+ if(index===queue.length){sheet('Tur tamamlandı',`<div class="big">${score} / ${index}</div><p>doğru cevap</p>`+B('game:'+i,'Tekrar oyna','btn primary')+B(round.pool?'close':'play',round.pool?'Listeye dön':'Oyunlara dön','btn note'));return}
  let c=round.card=queue[index];round.done=false
  let key=i?'w':'t'
- let options=mix([c[key],...[...new Set(mix([...data.cards,...seeds]).filter(x=>x.w!==c.w&&x[key]!==c[key]).map(x=>x[key]))].slice(0,3)])
+ let options=mix([c[key],...[...new Set(mix(round.pool||[...data.cards,...seeds]).filter(x=>x.w!==c.w&&x[key]!==c[key]).map(x=>x[key]))].slice(0,3)])
  round.options=options
- sheet(games[i]+' '+(index+1)+'/'+queue.length,`<div class="quiz">${i===0?esc(c.w):i===1?esc(c.e).replace(new RegExp('\\b'+c.w+'\\b','ig'),'_____'):B('listen',icon('sound')+'Tekrar dinle','pill')+'<small id="audioHelp"></small>'}</div><section id="answers">${i===2?'<form class="stack" id="guess"><input aria-label="Tahminin" placeholder="Duyduğunu yaz" autocomplete="off" spellcheck="false" required><button class="btn primary">Kontrol et</button></form>':'<div class="stack">'+options.map((v,j)=>B('answer:'+j,esc(v),'btn')).join('')+'</div>'}</section>`)
- if(i===2){if(!sound(c.w))$('#audioHelp').textContent=c.t;$('#guess').onsubmit=e=>{e.preventDefault();answer($('#guess input').value.trim().toLowerCase())}}
+ sheet((round.pool?esc(shelf().title)+' / ':'')+games[i]+' '+(index+1)+'/'+queue.length,`<div class="quiz">${i===0?esc(c.w):i===1?esc(c.e).replace(new RegExp('\\b'+c.w+'\\b','ig'),'_____'):B('listen',icon('sound')+'Tekrar dinle','pill')+'<small id="audioHelp"></small>'}</div><section id="answers">${i===2||options.length===1?'<form class="stack" id="guess"><input aria-label="Tahminin" placeholder="Cevabını yaz" autocomplete="off" spellcheck="false" required><button class="btn primary">Kontrol et</button></form>':'<div class="stack">'+options.map((v,j)=>B('answer:'+j,esc(v),'btn')).join('')+'</div>'}</section>`)
+ if($('#guess')){if(i===2&&!sound(c.w))$('#audioHelp').textContent=c.t;$('#guess').onsubmit=e=>{e.preventDefault();answer($('#guess input').value.trim().toLowerCase())}}
 }
 function answer(v){
  if(round.done)return;round.done=true
- let c=round.card,ok=v===(round.i?c.w:c.t)
+ let c=round.card,ok=round.i?v===c.w:c.t.split(/[,;/]/).concat(c.t).some(t=>v.toLocaleLowerCase('tr')===t.trim().toLocaleLowerCase('tr'))
  if(ok){round.score++;data.days[day()]=(data.days[day()]||0)+1}
  if(find(c.w))c.n=ok?c.n+1:0
  save();round.index++
@@ -185,7 +330,9 @@ document.addEventListener('click',e=>{
  case 'home':case 'book':case 'play':case 'stats':show(a);scrollTo(0,0);break
  case 'close':modal.close();break
  case 'settings':settings();break
- case 'scan':source='';scan();break
+ case 'scan':live();break
+ case 'manual':scan();break
+ default:listAction(a,v);break
  case 'camera':case 'gallery':$('#'+a).click();break
  case 'read':read();break
  case 'lookup':lookup(v);break
@@ -200,7 +347,13 @@ document.addEventListener('click',e=>{
  case 'next':question();break
  }
 })
-modal.onclose=()=>{if(!modal.open){request++;crop=null;modal.innerHTML='';show(page)}}
+modal.onclose=()=>{if(!modal.open){stopLive();draft=null;request++;crop=null;modal.innerHTML='';show(page)}}
 show()
-if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js')
+if('serviceWorker' in navigator&&location.protocol!=='file:'){
+ const existing=navigator.serviceWorker.controller
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{if(existing&&!modal.open)location.reload()})
+ navigator.serviceWorker.register('./sw.js')
+}
+
+
 
