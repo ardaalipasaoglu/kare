@@ -1,7 +1,52 @@
-const version='kare-v4',files=['./','index.html','app.js','style.css','app.webmanifest','192.png','512.png','night.webp','dict.json','examples.json','eng.traineddata.gz','worker.min.js','tesseract.min.js','tesseract-core-lstm.wasm.js','manrope-latin-wght-normal.woff2','manrope-latin-ext-wght-normal.woff2']
-self.oninstall=e=>e.waitUntil(caches.open(version).then(c=>Promise.all(files.map(async file=>{const res=await fetch(file+"?build="+version,{cache:"reload"});if(!res.ok)throw Error(file);await c.put(file,res)}))).then(()=>self.skipWaiting()))
-self.onactivate=e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('kare-')&&k!==version).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))
-self.onfetch=e=>{if(e.request.url.startsWith(self.registration.scope))e.respondWith(caches.open(version).then(async c=>(await c.match(e.request,{ignoreSearch:true}))||fetch(e.request)))}
-
-
-
+const version='kare-v5'
+const shell=['guncelle.html','kare-5.js','kare-5.css']
+const media=['app.webmanifest','192.png','512.png','night.webp','dict.json','examples.json','eng.traineddata.gz','worker.min.js','tesseract.min.js','tesseract-core-lstm.wasm.js','manrope-latin-wght-normal.woff2','manrope-latin-ext-wght-normal.woff2']
+const scope=self.registration.scope
+async function refresh(cache,file){
+ const r=await fetch(file+'?release='+version,{cache:'no-store'})
+ if(!r.ok)throw Error(file)
+ await cache.put(file,r)
+}
+self.addEventListener('install',event=>event.waitUntil((async()=>{
+ const cache=await caches.open(version)
+ await Promise.all(shell.map(file=>refresh(cache,file)))
+ await self.skipWaiting()
+})()))
+self.addEventListener('activate',event=>event.waitUntil((async()=>{
+ await self.clients.claim()
+ const cache=await caches.open(version)
+ const old=(await caches.keys()).filter(k=>/^kare-v[1-4]$/.test(k))
+ const status=await Promise.allSettled(media.map(async file=>{
+   for(const name of old){
+    const response=await (await caches.open(name)).match(file)
+    if(response?.ok){await cache.put(file,response);return}
+   }
+   await refresh(cache,file)
+ }))
+ if(status.every(r=>r.status==='fulfilled'))await Promise.all(old.map(k=>caches.delete(k)))
+})()))
+async function openApp(request){
+ const cache=await caches.open(version)
+ try{
+  const response=await fetch(request,{cache:'no-store'})
+  if(response.ok&&(await response.clone().text()).includes('name="kare-release"'))return response
+ }catch{}
+ return cache.match('guncelle.html')
+}
+self.addEventListener('fetch',event=>{
+ const req=event.request
+ if(req.method!=='GET'||!req.url.startsWith(scope))return
+ const file=req.url.slice(scope.length).split('?')[0]
+ if(['','index.html','guncelle.html'].includes(file)&&req.mode==='navigate'){
+  event.respondWith(openApp(req))
+ }else if([...shell,...media].includes(file)){
+  event.respondWith((async()=>{
+   const cache=await caches.open(version)
+   const hit=await cache.match(req)
+   if(hit)return hit
+   const response=await fetch(req)
+   if(response.ok)await cache.put(req,response.clone()).catch(()=>{})
+   return response
+  })())
+ }
+})
