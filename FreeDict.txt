@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TEI xmlns="http://www.tei-c.org/ns/1.0">
+   <teiHeader>
+      <fileDesc>
+         <titleStmt>
+            <title>English-Turkish FreeDict Dictionary</title>
+            <respStmt>
+               <resp>converted by</resp>
+               <name>Michael Bunk &lt;michael.bunk@gmail.com&gt;</name>
+            </respStmt>
+            <respStmt><!--for the freedict database--><resp>Maintainer</resp>
+               <name>[up for grabs]</name>
+            </respStmt>
+         </titleStmt>
+         <editionStmt>
+            <edition>0.3</edition>
+         </editionStmt>
+         <extent>36589 headwords</extent>
+         <publicationStmt>
+            <publisher>FreeDict</publisher>
+            <availability status="free">
+               <p>Copyright (C) 1999-2017 by various authors listed below.</p>
+               <p>Available under the terms of the <ref target="https://www.gnu.org/licenses/gpl-2.0.html">GNU General Public License ver. 2.0 and any later version</ref>.</p>
+               <p>This program is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software
+        Foundation; either version 2 of the License, or (at your option) any later version.</p>
+               <p>This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A
+        PARTICULAR PURPOSE. See the GNU General Public License for more details.</p>
+               <p>You should have received a copy of the GNU General Public License along with this program; if not, write to the Free Software Foundation, Inc., 59 Temple Place
+        - Suite 330, Boston, MA 02111-1307, USA.</p>
+            </availability>
+            <date when="2017-12-03">Dec 3, 2017</date>
+            <pubPlace>
+               <ref target="http://freedict.org/">http://freedict.org/</ref>
+            </pubPlace>
+         </publicationStmt>
+         <notesStmt>
+            <note type="status">unstable</note>
+            <!-- descriptive adjective, eg. "stable" --></notesStmt>
+         <sourceDesc>
+            <p>Home: <ptr target="http://www.linuxprogramlama.com/index.php?sayfa=gtksozluk2.htm" />
+            </p>
+            <p>This file was converted from another electronic document.</p>
+         </sourceDesc>
+      </fileDesc>
+      <encodingDesc>
+         <projectDesc>
+            <p>This dictionary comes to you through nice people making it available for free and for good. It is part of the FreeDict project, <ref target="http://freedict.org/">http://freedict.org/</ref>. This project aims to make translating dictionaries available for free. Your contributions are
+        welcome!</p>
+         </projectDesc>
+      </encodingDesc>
+      <revisionDesc>
+         <change when="2017-12-03" who="#humenda" n="0.3">
+            <name>Sebastian Humenda</name>
+            <list>
+               <item>update licencing stanza (thanks to Karl Bartel)</item>
+               <item>remove duplicated entries</item>
+            </list>
+         </change>
+         <change when="2017-10-13" who="#humenda">
+            <date>2017-10-13</date>
+            <name>Sebastian Humenda</name>: Valentino (GitHub) fixed some parsing errors in a few entries.
+         </change>
+         <change when="2010-11-04">
+            <date>2010-11-04</date>
+            <name>Piotr Bański</name>: Conversion of TEI P4 source into P5 via tools/xsl/freedict_P4toP5.xsl (revision 1005); manual clean-up. Please consult the README file: some equivalents here are not split correctly.</change>
+         <change>
+            <date>2007-02-13</date>
+            <name>Michael Bunk</name>Enabled phonetics import</change>
+      </revisionDesc>
+   </teiHeader>
+Abbreviated JSON edition 2026-12-20. Source: https://download.freedict.org/dictionaries/eng-tur/0.3/freedict-eng-tur-0.3.src.tar.xz
