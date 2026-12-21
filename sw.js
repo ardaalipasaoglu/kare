@@ -1,5 +1,5 @@
-const version='kare-v6'
-const shell=['guncelle.html','kare6.html','kare-6.js','kare-6.css']
+const version='kare-v7'
+const shell=['guncelle.html','kare6.html','kare7.html','backup7.js','kare-7.js','kare-7.css']
 const media=['meanings6.json','sentences6.json','app.webmanifest','192.png','512.png','night.webp','dict.json','examples.json','eng.traineddata.gz','worker.min.js','tesseract.min.js','tesseract-core-lstm.wasm.js','manrope-latin-wght-normal.woff2','manrope-latin-ext-wght-normal.woff2']
 const scope=self.registration.scope
 async function refresh(cache,file){
@@ -15,7 +15,7 @@ self.addEventListener('install',event=>event.waitUntil((async()=>{
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
  await self.clients.claim()
  const cache=await caches.open(version)
- const old=(await caches.keys()).filter(k=>/^kare-v[1-5]$/.test(k))
+ const old=(await caches.keys()).filter(k=>/^kare-v[1-6]$/.test(k))
  const status=await Promise.allSettled(media.map(async file=>{
    for(const name of old){
     const response=await (await caches.open(name)).match(file)
@@ -37,7 +37,7 @@ self.addEventListener('fetch',event=>{
  const req=event.request
  if(req.method!=='GET'||!req.url.startsWith(scope))return
  const file=req.url.slice(scope.length).split('?')[0]
- if(['','index.html','guncelle.html','kare6.html'].includes(file)&&req.mode==='navigate'){
+ if(['','index.html','guncelle.html','kare6.html','kare7.html'].includes(file)&&req.mode==='navigate'){
   event.respondWith(openApp(req))
  }else if([...shell,...media].includes(file)){
   event.respondWith((async()=>{
@@ -50,4 +50,5 @@ self.addEventListener('fetch',event=>{
   })())
  }
 })
+
 
