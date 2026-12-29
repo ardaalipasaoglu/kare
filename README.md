@@ -1,5 +1,11 @@
 # Kare
 
+## Kare 8
+
+Canlı taramada Hassas modu düşük güvenli okumaları eler ve şüpheli kelimeleri bir sonraki görüntüde tekrar arar. Dengeli modu daha fazla kelime gösterir. Kitap modu açık sayfadaki koyu yazılar içindir.
+
+Yeni liste → Kitap üzerinden ad veya yazarla arama yapabilirsin. Arama metni ve kapak istekleri Open Library’ye gider. Bir dizide + Sezon ile sezon numarası seçebilirsin. Bölüm bilgileri için Cinemeta’ya dizinin kimliği gönderilir. Tümü, eski kelimeleri ve sezonları birleştirir. Sezon silindiğinde kelimeleri ana dizide kalır.
+
 İngilizce altyazı fotoğraflarından kelime seçip Türkçe anlam ve örnek cümleyle çalışmak için telefona kurulabilen web uygulaması.
 
 ## Çalıştırma
