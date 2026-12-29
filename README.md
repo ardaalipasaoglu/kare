@@ -1,5 +1,11 @@
 # Kare
 
+## Kare 10
+
+Gemini ile analiz et, açık olduğu sürece canlı taramada sabit okunan metni, seçilen fotoğraftan çıkarılan metni ve girilen cümleyi Firebase AI Logic üzerinden Google'a gönderir. Görüntü cihazda kalır. Ücretsiz hizmette metinler incelenebilir ve ürün geliştirmede kullanılabilir. Kişisel veya gizli bilgi paylaşma. Türkiye’deki 18 yaş ve üzeri kullanıcılar içindir. https://ai.google.dev/gemini-api/terms
+
+Google App Check doğrulaması için web sitesi kimliği kullanılır. Gemini API anahtarı tarayıcıya konmaz. Sonuç önbelleği geçicidir. Kapat düğmesiyle otomatik gönderimi durdurabilirsin. Kaydettiğin kartlar normal yedekleme ayarlarına tabidir. Kota, hatalı okuma ve model hataları sonuçları etkileyebilir.
+
 ## Kare 9
 
 Canlı kamera, fotoğraf ve elle girilen cümlelerde 146 İngilizce kalıbı cihazda arar. Bazı çekimleri ve araya zamir giren biçimleri tanır. Kalıplar sözlük biçimiyle kaydedilir. Birden fazla anlamı olan ifadelerde bağlama uygun anlamı kaydetmeden önce düzenleyebilirsin. Bu özellik serbest cümle çevirisi yapmaz.
