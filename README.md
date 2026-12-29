@@ -1,5 +1,9 @@
 # Kare
 
+## Kare 9
+
+Canlı kamera, fotoğraf ve elle girilen cümlelerde 146 İngilizce kalıbı cihazda arar. Bazı çekimleri ve araya zamir giren biçimleri tanır. Kalıplar sözlük biçimiyle kaydedilir. Birden fazla anlamı olan ifadelerde bağlama uygun anlamı kaydetmeden önce düzenleyebilirsin. Bu özellik serbest cümle çevirisi yapmaz.
+
 ## Kare 8
 
 Canlı taramada Hassas modu düşük güvenli okumaları eler ve şüpheli kelimeleri bir sonraki görüntüde tekrar arar. Dengeli modu daha fazla kelime gösterir. Kitap modu açık sayfadaki koyu yazılar içindir.
