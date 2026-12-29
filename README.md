@@ -1,5 +1,9 @@
 # Kare
 
+## Kare 11
+
+Gemini, okunan İngilizce cümleyi ve sırayla her kelimenin o cümledeki anlamını verir. Bir kelimeye dokununca yeni örnek hazırlanır. Sonucu beklemeden kaydedersen kartta varsa okunan cümle kalır. Görüntü cihazda işlenir. Gemini açıkken okunan metin Google'a gönderilir. Otomatik analiz bu sekmede Kapat’a dokunana kadar sürer. Çeviri için internet ve kullanılabilir Gemini kotası gerekir. Eski sözlük dosyaları yalnızca kamera okumasını doğrulamada kullanılır. Daha önce kaydedilen kartlar ve oyunlar korunur.
+
 ## Kare 10
 
 Gemini ile analiz et, açık olduğu sürece canlı taramada sabit okunan metni, seçilen fotoğraftan çıkarılan metni ve girilen cümleyi Firebase AI Logic üzerinden Google'a gönderir. Görüntü cihazda kalır. Ücretsiz hizmette metinler incelenebilir ve ürün geliştirmede kullanılabilir. Kişisel veya gizli bilgi paylaşma. Türkiye’deki 18 yaş ve üzeri kullanıcılar içindir. https://ai.google.dev/gemini-api/terms
