@@ -1,5 +1,5 @@
-const version='kare-v11'
-const shell=['guncelle.html','kare6.html','kare7.html','kare8.html','kare9.html','kare10.html','kare11.html','backup10.js','context11.js','kare-11.js','kare-11.css']
+const version='kare-v11a'
+const shell=['guncelle.html','kare6.html','kare7.html','kare8.html','kare9.html','kare10.html','kare11.html','backup10.js','context11a.js','kare-11a.js','kare-11.css']
 const media=['meanings6.json','app.webmanifest','192.png','512.png','night.webp','dict.json','eng.traineddata.gz','worker.min.js','tesseract.min.js','tesseract-core-lstm.wasm.js','manrope-latin-wght-normal.woff2','manrope-latin-ext-wght-normal.woff2']
 const scope=self.registration.scope
 async function refresh(cache,file){
@@ -15,7 +15,7 @@ self.addEventListener('install',event=>event.waitUntil((async()=>{
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
  await self.clients.claim()
  const cache=await caches.open(version)
- const old=(await caches.keys()).filter(k=>/^kare-v(?:[1-9]|10)$/.test(k))
+ const old=(await caches.keys()).filter(k=>/^kare-v(?:[1-9]|10|11)$/.test(k))
  const status=await Promise.allSettled(media.map(async file=>{
    for(const name of old){
     const response=await (await caches.open(name)).match(file)
