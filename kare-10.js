@@ -833,7 +833,7 @@ function detail(c,seen=''){
  <label>Türkçe anlamı<input id="meaning" value="${esc(c.t)}" placeholder="Anlam henüz bulunamadı"></label>
  ${list.length>1?'<div class="tokens meanings">'+list.map(([t],i)=>B('sense:'+i,esc(t))).join('')+'</div>':''}
  <section class="sentence"><small>İngilizce örnek cümle</small><p id="sentence" lang="en"></p><div id="credit"></div></section>
- ${B('refresh','Anlamı ve örneği yenile','link')}
+ ${c.contextual?'':B('refresh','Anlamı ve örneği yenile','link')}
  ${listChoices(c)}<small role="alert" id="error"></small><button class="btn primary">Kaydet</button>${find(c.w)?B('delete',c.w.includes(' ')?'Kalıbı sil':'Kelimeyi sil','link'):''}</form>`)
  paintSentence()
  $('#edit').onsubmit=e=>{
@@ -862,7 +862,7 @@ const db=Promise.all(['meanings6','sentences6','dict','examples'].map(k=>json(k+
 let source=''
 async function lookup(w){
  const existing=find(w)
- if(phraseBook.has(w)&&!ContextAI.active())return openPhrase(w)
+ if(phraseBook.has(w))return openPhrase(w)
  if(existing?.t&&existing.e)return detail(existing)
  sheet(esc(w),'<p>Aranıyor…</p>');let id=request
  let c=await resolveWord(w)
@@ -875,7 +875,7 @@ function scan(msg='',words=[]){
   e.preventDefault()
   source=norm($('#query').value)
   const w=source.toLowerCase()
-  if(phraseBook.has(w))return openPhrase(w)
+  if(phraseBook.has(w)&&!ContextAI.active())return openPhrase(w)
   const tokens=w.match(/[a-z]+(?:['-][a-z]+)*/g)||[]
   if(tokens.length===1)return lookup(tokens[0])
   scan(!tokens.length?'İngilizce metin yaz.':'Bir kalıp veya kelime seç.',[...new Set(tokens)])
